@@ -1,0 +1,4 @@
+// Applied by the NitroUI runtime library (see nitro-ui-runtime/android/build.gradle.kts).
+// nitro-ui-charts draws with android.graphics only and has no extra dependencies.
+dependencies {
+}

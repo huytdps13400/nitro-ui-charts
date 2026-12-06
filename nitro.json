@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["charts"],
+  "apple": {
+    "moduleName": "NitroCharts"
+  },
+  "android": {
+    "namespace": ["charts"],
+    "cxxLibName": "NitroCharts"
+  },
+  "ignorePaths": ["example/**", "**/node_modules", "**/.build", "**/.swiftpm", "test/**"]
+}

@@ -1,0 +1,29 @@
+# Dependencies (any depth)
+node_modules/
+
+# Nitrogen output of the package at the repo root (not example/)
+/nitrogen/generated/
+
+# Swift / Xcode
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+
+# Android / Gradle
+.gradle/
+**/android/**/build/
+local.properties
+.cxx/
+.externalNativeBuild/
+
+# Misc
+.DS_Store
+*.log
+.env*
+*.tgz
+
+# Signing keys
+*.keystore
+*.jks

@@ -1,0 +1,87 @@
+{
+  "name": "nitro-ui-charts",
+  "version": "0.1.0",
+  "description": "Native charts for NitroUI: line, area, bar, scatter, bubble, candlestick, pie, donut and sparkline charts drawn with Core Graphics on iOS and Canvas on Android, with scrubbing, zoom, haptics, animations and accessibility.",
+  "keywords": [
+    "nitro-ui",
+    "nitroui",
+    "nitro",
+    "react-native",
+    "ios",
+    "android",
+    "charts",
+    "chart",
+    "graph",
+    "line-chart",
+    "area-chart",
+    "bar-chart",
+    "scatter",
+    "bubble",
+    "candlestick",
+    "pie-chart",
+    "donut",
+    "sparkline"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/huytdps13400/nitro-ui-charts.git"
+  },
+  "homepage": "https://github.com/huytdps13400/nitro-ui-charts#readme",
+  "bugs": {
+    "url": "https://github.com/huytdps13400/nitro-ui-charts/issues"
+  },
+  "type": "module",
+  "workspaces": [
+    "example",
+    "example/Modules/*"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./core": "./src/core/index.ts",
+    "./package.json": "./package.json"
+  },
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
+  },
+  "scripts": {
+    "specs": "bun run --bun nitrogen",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test test/",
+    "example:prepare": "bun run --cwd example nitro-ui prepare",
+    "example:ios": "bun run --cwd example ios",
+    "example:android": "bun run --cwd example android"
+  },
+  "peerDependencies": {
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-ui-renderer": ">=0.4.0",
+    "react": ">=19.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "@types/react": "19.3.0",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-ui-cli": "0.4.0",
+    "nitro-ui-renderer": "0.4.0",
+    "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "react": "19.3.0",
+    "typescript": "7.0.2"
+  },
+  "files": [
+    "src",
+    "ios",
+    "android",
+    "!android/build",
+    "!android/.cxx",
+    "!android/.gradle",
+    "!ios/.build",
+    "nitrogen/generated",
+    "Package.swift",
+    "nitro.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}
