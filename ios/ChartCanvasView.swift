@@ -18,6 +18,10 @@ final class ChartCanvasView: UIView, UIGestureRecognizerDelegate, AXChart {
   private var layout: ChartLayout?
   /// The bounds `layout` was made for.
   private var layoutBounds: CGRect = .zero
+  /// The measured labels of the current scene; a new window only places them again.
+  private var measured: ChartMeasure?
+  /// Text size multiplier from Dynamic Type (see `ChartStyle.fontScale`).
+  private var fontScale: CGFloat = 1
   private var animator = ChartAnimator()
   private var displayLink: CADisplayLink?
   private let overlay = ChartOverlayView(frame: .zero)
@@ -79,6 +83,27 @@ final class ChartCanvasView: UIView, UIGestureRecognizerDelegate, AXChart {
     rangePress.minimumPressDuration = 0.05
     rangePress.allowableMovement = .greatestFiniteMagnitude
     isAccessibilityElement = true
+    // Dynamic Type: lay the text out again at the new size.
+    if #available(iOS 17.0, *) {
+      registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (view: ChartCanvasView, _: UITraitCollection) in
+        view.updateFontScale()
+      }
+    } else {
+      NotificationCenter.default.addObserver(
+        self, selector: #selector(contentSizeCategoryDidChange), name: UIContentSizeCategory.didChangeNotification, object: nil)
+    }
+  }
+
+  @objc private func contentSizeCategoryDidChange() {
+    // Trait collections update after the notification is posted.
+    DispatchQueue.main.async { [weak self] in self?.updateFontScale() }
+  }
+
+  private func updateFontScale() {
+    let next = ChartStyle.fontScale(for: traitCollection, enabled: scene.fontScaling)
+    guard next != fontScale else { return }
+    fontScale = next
+    updateLayout()
   }
 
   @available(*, unavailable)
@@ -91,6 +116,7 @@ final class ChartCanvasView: UIView, UIGestureRecognizerDelegate, AXChart {
     animator.setScene(newScene, geometry: newGeometry, now: CACurrentMediaTime(), animated: animated)
     scene = newScene
     geometry = newGeometry
+    fontScale = ChartStyle.fontScale(for: traitCollection, enabled: newScene.fontScaling)
     adoptViewport(newScene.viewport, animated: animated)
     updateLayout()
     configureInteraction()
@@ -144,7 +170,7 @@ final class ChartCanvasView: UIView, UIGestureRecognizerDelegate, AXChart {
     guard bounds.width > 0, bounds.height > 0 else { return nil }
     // `setScene` has just laid the scene out for these bounds: no second layout.
     if let layout, layoutBounds == bounds { return (bounds, layout.plotRect) }
-    let next = ChartLayout.make(scene: scene, geometry: geometry, bounds: bounds, window: visible)
+    let next = ChartLayout.measure(scene: scene, geometry: geometry, bounds: bounds, fontScale: fontScale)
     return (bounds, next.plotRect)
   }
 
@@ -153,11 +179,20 @@ final class ChartCanvasView: UIView, UIGestureRecognizerDelegate, AXChart {
   override func layoutSubviews() {
     super.layoutSubviews()
     overlay.frame = bounds
-    updateLayout()
+    updateLayout(remeasure: false)
   }
 
-  private func updateLayout() {
-    let next = ChartLayout.make(scene: scene, geometry: geometry, bounds: bounds, window: visible)
+  /// Lays the scene out again. `remeasure: false` keeps the measured labels and only places them
+  /// for the visible window: a scroll or pinch frame between two scenes.
+  private func updateLayout(remeasure: Bool = true) {
+    let measure: ChartMeasure
+    if !remeasure, let measured, measured.bounds == bounds {
+      measure = measured
+    } else {
+      measure = ChartLayout.measure(scene: scene, geometry: geometry, bounds: bounds, fontScale: fontScale)
+      measured = measure
+    }
+    let next = ChartLayout.place(measure, window: visible)
     layout = next
     layoutBounds = bounds
     overlay.layout = next
@@ -263,7 +298,7 @@ final class ChartCanvasView: UIView, UIGestureRecognizerDelegate, AXChart {
     guard w != visible else { return }
     let wasZoomed = visible.span < 0.9999
     visible = w
-    updateLayout()
+    updateLayout(remeasure: false)
     if wasZoomed != (w.span < 0.9999) { updateRecognizers() }
     guard reportedWindow != w else { return }
     reportedWindow = w

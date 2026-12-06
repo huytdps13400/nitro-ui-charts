@@ -2,6 +2,7 @@ package com.margelo.nitro.charts
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.PointF
 import android.graphics.RectF
@@ -62,7 +63,10 @@ internal class ChartContainerView(context: Context) : FrameLayout(context), Gest
   private val content = ChartContentView(context)
   private val overlay = ChartOverlayView(context)
   private val density get() = resources.displayMetrics.density
-  private val fontScale get() = resources.configuration.fontScale
+  /** The system font size multiplier, at most 2 so axis gutters keep room for the plot (iOS parity). */
+  private val fontScale get() = if (scene.fontScaling) min(2f, max(0.5f, resources.configuration.fontScale)) else 1f
+  /** The measured labels of the current scene; a new window only places them again. */
+  private var measured: ChartMeasure? = null
   private var scene = ChartScene.empty
   private var geometry = DoubleArray(0)
   private var layout: ChartLayout? = null
@@ -196,9 +200,10 @@ internal class ChartContainerView(context: Context) : FrameLayout(context), Gest
   fun measure(): Triple<Float, Float, RectF>? {
     if (width <= 0 || height <= 0) return null
     // `setScene` has just laid the scene out for this size: no second layout.
-    val l = layout?.takeIf { layoutWidth == width && layoutHeight == height } ?: ChartLayout.make(scene, geometry, width.toFloat(), height.toFloat(), density, window, fontScale)
+    val plot = layout?.takeIf { layoutWidth == width && layoutHeight == height }?.plot
+      ?: ChartLayout.measure(scene, geometry, width.toFloat(), height.toFloat(), density, fontScale).plot
     val d = density
-    return Triple(width / d, height / d, RectF(l.plot.left / d, l.plot.top / d, l.plot.right / d, l.plot.bottom / d))
+    return Triple(width / d, height / d, RectF(plot.left / d, plot.top / d, plot.right / d, plot.bottom / d))
   }
 
   /** Drops the scene and stops animating; the view is being released. */
@@ -221,15 +226,27 @@ internal class ChartContainerView(context: Context) : FrameLayout(context), Gest
     updateLayout()
   }
 
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    // The font size or density changed while the activity kept running: measure the text again.
+    updateLayout()
+  }
+
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
     // An animation interrupted by a detach (navigation, recycling) finishes instead of freezing.
     if (content.animator.isRunning || velocity != 0.0 || windowAnimation != null) startAnimation()
   }
 
-  private fun updateLayout() {
+  /**
+   * Lays the scene out again. `remeasure = false` keeps the measured labels and only places them for
+   * the visible window: a scroll or pinch frame between two scenes.
+   */
+  private fun updateLayout(remeasure: Boolean = true) {
     if (width <= 0 || height <= 0) return
-    val next = ChartLayout.make(scene, geometry, width.toFloat(), height.toFloat(), density, window, fontScale)
+    val reuse = measured?.takeIf { !remeasure && layoutWidth == width && layoutHeight == height }
+    val measure = reuse ?: ChartLayout.measure(scene, geometry, width.toFloat(), height.toFloat(), density, fontScale).also { measured = it }
+    val next = ChartLayout.place(measure, window)
     layout = next
     layoutWidth = width
     layoutHeight = height
@@ -331,7 +348,7 @@ internal class ChartContainerView(context: Context) : FrameLayout(context), Gest
     val w = clamped(next)
     if (w == window) return
     window = w
-    updateLayout()
+    updateLayout(remeasure = false)
     if (reportedWindow == w) return
     reportedWindow = w
     onViewportChange?.invoke(w.start, w.end)

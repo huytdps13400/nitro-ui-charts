@@ -281,6 +281,11 @@ export interface Scene {
   viewport?: ViewportSpec
   /** Mirror x for right-to-left layouts. */
   rtl: boolean
+  /**
+   * Scale text with the system text size (iOS Dynamic Type, Android font scale), up to twice the
+   * given size. Absent means true.
+   */
+  fontScaling?: boolean
 }
 
 /** Collects numeric arrays into one geometry array and hands out ranges. */

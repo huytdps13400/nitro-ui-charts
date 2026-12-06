@@ -432,8 +432,8 @@ enum ChartPainter {
     UIGraphicsPushContext(context)
     defer { UIGraphicsPopContext() }
     for item in items {
-      let text = NSAttributedString(string: item.text, attributes: ChartStyle.attributes(item.font))
-      let size = ChartStyle.size(of: text, font: item.font)
+      let text = NSAttributedString(string: item.text, attributes: ChartStyle.attributes(item.font, scale: layout.fontScale))
+      let size = ChartStyle.size(of: text, font: item.font, scale: layout.fontScale)
       let padding = CGFloat(item.padding ?? (item.background == nil ? 0 : 4))
       let box = CGSize(width: size.width + padding * 2, height: size.height + padding * 2)
       let anchor = layout.point(item.x, item.y, in: rect)

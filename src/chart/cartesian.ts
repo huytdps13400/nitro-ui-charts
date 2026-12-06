@@ -90,6 +90,8 @@ export interface CartesianInput<T> {
   formatX?: (x: XValue) => string
   accessibilityLabel?: string
   rtl?: boolean
+  /** Scale text with the system text size. Default true. */
+  fontScaling?: boolean
   /** Zoom and scroll: the visible window of the x domain (0..1) and the gestures. */
   viewport?: { start: number; end: number; revision: number; zoom: Required<ZoomOptions> }
   /** What the previous scene drew, so data with new items morphs instead of crossfading. */
@@ -1549,6 +1551,7 @@ export function buildCartesian<T>(input: CartesianInput<T>): BuiltCartesian<T> {
             revision: input.viewport?.revision ?? 0,
           },
     rtl: input.rtl === true,
+    fontScaling: input.fontScaling !== false,
   }
 
   const legend: LegendItem[] = []

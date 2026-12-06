@@ -190,8 +190,8 @@ final class ChartOverlayView: UIView {
   private func drawCallout(
     _ content: ChartCalloutContent, style: ChartCalloutStyle, anchor: CGPoint, markers points: [CGPoint], in context: CGContext, layout: ChartLayout
   ) {
-    let size = CGFloat(style.fontSize)
-    let titleFont = UIFont.systemFont(ofSize: size - 1, weight: .medium)
+    let size = CGFloat(style.fontSize) * layout.fontScale
+    let titleFont = UIFont.systemFont(ofSize: CGFloat(style.fontSize - 1) * layout.fontScale, weight: .medium)
     let nameFont = UIFont.systemFont(ofSize: size, weight: .regular)
     let valueFont = UIFont.monospacedDigitSystemFont(ofSize: size, weight: .semibold)
     let title = NSAttributedString(string: content.title, attributes: [.font: titleFont, .foregroundColor: ChartStyle.color(style.titleColor)])

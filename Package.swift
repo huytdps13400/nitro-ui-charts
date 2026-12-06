@@ -18,6 +18,8 @@ let swiftSources = ["ios", "\(generated)/apple/swift"]
 let bridgeSources = ["c++", "\(name)-Swift-Cxx-Bridge.cpp", "\(name)Autolinking.cpp"]
 
 // Bare-host integration. Nitrogen generates the bindings; this manifest owns the targets.
+// `nitro-ui prepare` copies this package into the app's `.nitro/native/`, beside `nitro-core` and
+// `nitro-ui-renderer`: the relative paths below resolve there, as in every NitroUI package.
 let package = Package(
   name: name,
   platforms: [.iOS(.v16), .macOS(.v13)],

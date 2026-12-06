@@ -62,6 +62,21 @@ internal data class ChartWindow(val axis: String, val start: Double, val end: Do
   }
 }
 
+/** A scene's measured labels and plot rectangle in a view of a given size. */
+internal class ChartMeasure(
+  val bounds: RectF,
+  val content: RectF,
+  val plot: RectF,
+  val rtl: Boolean,
+  val density: Float,
+  val fontScale: Float,
+  val axes: List<Axis>,
+) {
+  class Axis(val axis: ChartAxis, val ticks: DoubleArray, val paint: Paint, val widths: FloatArray, val height: Float, val titlePaint: Paint?) {
+    val titleHeight: Float get() = titlePaint?.fontMetrics?.let { ceil(it.descent - it.ascent) } ?: 0f
+  }
+}
+
 internal class ChartLayout(
   val bounds: RectF,
   val plot: RectF,
@@ -127,19 +142,22 @@ internal class ChartLayout(
       density: Float,
       window: ChartWindow = ChartWindow.full,
       fontScale: Float = 1f,
-    ): ChartLayout {
+    ): ChartLayout = place(measure(scene, geometry, width, height, density, fontScale), window)
+
+    /**
+     * Measures every label and sizes the axis gutters: the costly half of a layout, which does not
+     * depend on the visible window. Scrolling and zooming only [place] the measured scene again.
+     */
+    fun measure(scene: ChartScene, geometry: DoubleArray, width: Float, height: Float, density: Float, fontScale: Float): ChartMeasure {
       val bounds = RectF(0f, 0f, width, height)
       val inset = FloatArray(4) { (scene.insets.getOrNull(it) ?: 0.0).toFloat() * density }
       val content = RectF(inset[3], inset[0], max(inset[3], width - inset[1]), max(inset[0], height - inset[2]))
 
-      class Measured(val axis: ChartAxis, val ticks: DoubleArray, val paint: Paint, val widths: FloatArray, val height: Float, val titlePaint: Paint?) {
-        val titleHeight: Float get() = titlePaint?.fontMetrics?.let { ceil(it.descent - it.ascent) } ?: 0f
-      }
       val measured = scene.axes.map { axis ->
         val paint = textPaint(axis.font, density, fontScale)
         val fm = paint.fontMetrics
         val titlePaint = if (axis.title.isNullOrEmpty()) null else textPaint(axis.titleFont ?: axis.font, density, fontScale)
-        Measured(axis, axis.ticks.values(geometry), paint, FloatArray(axis.labels.size) { ceil(textWidth(paint, axis.labels[it])) }, ceil(fm.descent - fm.ascent), titlePaint)
+        ChartMeasure.Axis(axis, axis.ticks.values(geometry), paint, FloatArray(axis.labels.size) { ceil(textWidth(paint, axis.labels[it])) }, ceil(fm.descent - fm.ascent), titlePaint)
       }
       val gutters = mutableMapOf("left" to 0f, "right" to 0f, "top" to 0f, "bottom" to 0f)
       for (m in measured) {
@@ -160,8 +178,17 @@ internal class ChartLayout(
         max(content.left + gutters["left"]!!, content.right - gutters["right"]!!),
         max(content.top + top, content.bottom - bottom),
       )
-      val partial = ChartLayout(bounds, plot, emptyList(), scene.rtl, density, window)
-      val axes = measured.map { m ->
+      return ChartMeasure(bounds, content, plot, scene.rtl, density, fontScale, measured)
+    }
+
+    /** Places measured labels and ticks for a visible window. */
+    fun place(measure: ChartMeasure, window: ChartWindow): ChartLayout {
+      val bounds = measure.bounds
+      val content = measure.content
+      val plot = measure.plot
+      val density = measure.density
+      val partial = ChartLayout(bounds, plot, emptyList(), measure.rtl, density, window)
+      val axes = measure.axes.map { m ->
         val axis = m.axis
         val positions = FloatArray(m.ticks.size) { if (axis.isVertical) partial.y(m.ticks[it]) else partial.x(m.ticks[it]) }
         // Ticks scrolled out of the plot are not drawn. Labels are thinned over all ticks first,
@@ -211,7 +238,7 @@ internal class ChartLayout(
         val kept = positions.indices.filter { inPlot[it] }
         ChartAxisLayout(axis, FloatArray(kept.size) { positions[kept[it]] }, visible.filter { inPlot[it] }.map { ChartPlacedLabel(axis.labels[it], m.paint, frames[it]) }, title)
       }
-      return ChartLayout(bounds, plot, axes, scene.rtl, density, window, fontScale)
+      return ChartLayout(bounds, plot, axes, measure.rtl, density, window, measure.fontScale)
     }
 
     /** Every k-th label for the smallest k at which none overlap, so kept labels stay evenly spaced. */

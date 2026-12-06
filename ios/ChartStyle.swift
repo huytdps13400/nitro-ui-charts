@@ -15,8 +15,8 @@ enum ChartStyle {
 
   private static var fontCache: [String: UIFont] = [:]
 
-  static func font(_ font: ChartFont) -> UIFont {
-    let key = "\(font.size)-\(font.weight)-\(font.tabular == true)"
+  static func font(_ font: ChartFont, scale: CGFloat = 1) -> UIFont {
+    let key = "\(font.size)-\(font.weight)-\(font.tabular == true)-\(scale)"
     if let cached = fontCache[key] { return cached }
     let weight: UIFont.Weight
     switch font.weight {
@@ -27,8 +27,9 @@ enum ChartStyle {
     }
     let result =
       font.tabular == true
-      ? UIFont.monospacedDigitSystemFont(ofSize: CGFloat(font.size), weight: weight)
-      : UIFont.systemFont(ofSize: CGFloat(font.size), weight: weight)
+      ? UIFont.monospacedDigitSystemFont(ofSize: CGFloat(font.size) * scale, weight: weight)
+      : UIFont.systemFont(ofSize: CGFloat(font.size) * scale, weight: weight)
+    if fontCache.count > 64 { fontCache.removeAll(keepingCapacity: true) }
     fontCache[key] = result
     return result
   }
@@ -38,8 +39,8 @@ enum ChartStyle {
   private static var sizeCache: [String: CGSize] = [:]
 
   /// The size of `text` in `font`, rounded up to whole points.
-  static func size(of text: NSAttributedString, font: ChartFont) -> CGSize {
-    let key = "\(font.size)-\(font.weight)-\(font.tabular == true)|\(text.string)"
+  static func size(of text: NSAttributedString, font: ChartFont, scale: CGFloat = 1) -> CGSize {
+    let key = "\(font.size)-\(font.weight)-\(font.tabular == true)-\(scale)|\(text.string)"
     if let cached = sizeCache[key] { return cached }
     let raw = text.size()
     let size = CGSize(width: ceil(raw.width), height: ceil(raw.height))
@@ -48,8 +49,16 @@ enum ChartStyle {
     return size
   }
 
-  static func attributes(_ font: ChartFont) -> [NSAttributedString.Key: Any] {
-    [.font: self.font(font), .foregroundColor: color(font.color)]
+  static func attributes(_ font: ChartFont, scale: CGFloat = 1) -> [NSAttributedString.Key: Any] {
+    [.font: self.font(font, scale: scale), .foregroundColor: color(font.color)]
+  }
+
+  /// The text size multiplier for a trait collection: the body text style's Dynamic Type scale,
+  /// at most 2 so axis gutters keep room for the plot.
+  static func fontScale(for traits: UITraitCollection, enabled: Bool) -> CGFloat {
+    guard enabled else { return 1 }
+    let scale = UIFontMetrics(forTextStyle: .body).scaledValue(for: 100, compatibleWith: traits) / 100
+    return min(2, max(0.5, (scale * 100).rounded() / 100))
   }
 
   static func apply(_ stroke: ChartStroke, to context: CGContext) {

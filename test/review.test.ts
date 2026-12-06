@@ -136,6 +136,11 @@ describe('review fixes', () => {
     const ids = buildPie(pie).scene.layers.filter((l) => l.kind === 'path').map((l) => l.id)
     expect(new Set(ids).size).toBe(ids.length)
   })
+  test('text follows the system size unless turned off', () => {
+    const data: Row[] = [{ x: 0, y: 1 }, { x: 1, y: 2 }]
+    expect(buildCartesian(input(data, line)).scene.fontScaling).toBe(true)
+    expect(buildCartesian(input(data, line, { fontScaling: false })).scene.fontScaling).toBe(false)
+  })
   test('inline option objects, short arrays and dates compare by content', () => {
     const a = flatDeps([{ initial: { start: 0.5, end: 1 } }, [4, 4], { min: new Date(5) }])
     const b = flatDeps([{ initial: { start: 0.5, end: 1 } }, [4, 4], { min: new Date(5) }])

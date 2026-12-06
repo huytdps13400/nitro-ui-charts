@@ -31,6 +31,8 @@ export interface PieInput<T> {
   theme: ChartTheme
   color: (value: ColorValue) => SceneColor
   insets: [number, number, number, number]
+  /** Scale text with the system text size. Default true. */
+  fontScaling?: boolean
   interaction: InteractionOptions
   animation: AnimationSpec
   enter: boolean
@@ -179,6 +181,7 @@ export function buildPie<T>(input: PieInput<T>): BuiltPie<T> {
       values: slots.map((i) => `${labels[i]}: ${format(values[i] as number)}, ${Math.round(((values[i] as number) / (total || 1)) * 100)}%`),
     },
     rtl: false,
+    fontScaling: input.fontScaling !== false,
   }
   const legend = finite.map((i, k) => {
     const custom = input.colors?.(data[i] as T, i)

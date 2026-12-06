@@ -24,6 +24,8 @@ struct ChartLayout {
   let rtl: Bool
   /// The visible window of the plot along `window.axis` ("x" or "y"); (0, 1) shows everything.
   var window = ChartWindow.full
+  /// Multiplier for every text size in the scene (Dynamic Type), 1 when scaling is off.
+  var fontScale: CGFloat = 1
 
   /// Whether part of the plot is scrolled out of view.
   var isZoomed: Bool { window.span < 0.9999 }
@@ -77,34 +79,33 @@ struct ChartLayout {
     return rtl ? 1 - raw : raw
   }
 
-  static func make(scene: ChartSceneModel, geometry: [Double], bounds: CGRect, window: ChartWindow = .full) -> ChartLayout {
+  static func make(scene: ChartSceneModel, geometry: [Double], bounds: CGRect, window: ChartWindow = .full, fontScale: CGFloat = 1) -> ChartLayout {
+    place(measure(scene: scene, geometry: geometry, bounds: bounds, fontScale: fontScale), window: window)
+  }
+
+  /// Measures every label and sizes the axis gutters: the costly half of a layout, which does not
+  /// depend on the visible window. Scrolling and zooming only `place` the measured scene again.
+  static func measure(scene: ChartSceneModel, geometry: [Double], bounds: CGRect, fontScale: CGFloat) -> ChartMeasure {
     let insets = scene.insets.map { CGFloat($0) } + [0, 0, 0, 0]
     let content = CGRect(
       x: bounds.minX + insets[3], y: bounds.minY + insets[0],
       width: max(0, bounds.width - insets[1] - insets[3]), height: max(0, bounds.height - insets[0] - insets[2]))
 
     // Measure every axis's labels to size its gutter.
-    struct Measured {
-      let axis: ChartAxis
-      let ticks: [Double]
-      let texts: [NSAttributedString]
-      let sizes: [CGSize]
-      let title: NSAttributedString?
-    }
-    let measured: [Measured] = scene.axes.map { axis in
+    let measured: [ChartMeasure.Axis] = scene.axes.map { axis in
       let ticks = Array(axis.ticks.values(in: geometry))
-      let attributes = ChartStyle.attributes(axis.font)
+      let attributes = ChartStyle.attributes(axis.font, scale: fontScale)
       let texts = axis.labels.map { NSAttributedString(string: $0, attributes: attributes) }
-      let sizes = texts.map { ChartStyle.size(of: $0, font: axis.font) }
-      let title = axis.title.map { NSAttributedString(string: $0.text, attributes: ChartStyle.attributes($0.font)) }
-      return Measured(axis: axis, ticks: ticks, texts: texts, sizes: sizes, title: title)
+      let sizes = texts.map { ChartStyle.size(of: $0, font: axis.font, scale: fontScale) }
+      let title = axis.title.map { NSAttributedString(string: $0.text, attributes: ChartStyle.attributes($0.font, scale: fontScale)) }
+      return ChartMeasure.Axis(axis: axis, ticks: ticks, texts: texts, sizes: sizes, title: title)
     }
     var gutters: [String: CGFloat] = ["left": 0, "right": 0, "top": 0, "bottom": 0]
     for m in measured where m.axis.inside != true {
       let labelExtent: CGFloat =
         m.axis.isVertical
         ? (m.sizes.map(\.width).max() ?? 0)
-        : (m.sizes.map(\.height).max() ?? ChartStyle.font(m.axis.font).lineHeight)
+        : (m.sizes.map(\.height).max() ?? ChartStyle.font(m.axis.font, scale: fontScale).lineHeight)
       let titleExtent = m.title.map { ceil($0.size().height) + 4 } ?? 0
       let hasLabels = m.texts.contains { $0.length > 0 }
       let size =
@@ -125,9 +126,16 @@ struct ChartLayout {
     if plot.width < 0 { plot.size.width = 0 }
     if plot.height < 0 { plot.size.height = 0 }
     plot = plot.integral
+    return ChartMeasure(bounds: bounds, content: content, plotRect: plot, rtl: scene.rtl, fontScale: fontScale, axes: measured)
+  }
 
-    let partial = ChartLayout(bounds: bounds, plotRect: plot, axes: [], rtl: scene.rtl, window: window)
-    let axes = measured.map { m -> ChartAxisLayout in
+  /// Places measured labels and ticks for a visible window.
+  static func place(_ measure: ChartMeasure, window: ChartWindow) -> ChartLayout {
+    let bounds = measure.bounds
+    let content = measure.content
+    let plot = measure.plotRect
+    let partial = ChartLayout(bounds: bounds, plotRect: plot, axes: [], rtl: measure.rtl, window: window)
+    let axes = measure.axes.map { m -> ChartAxisLayout in
       let axis = m.axis
       let positions = m.ticks.map { axis.isVertical ? partial.viewY($0) : partial.viewX($0) }
       // Ticks scrolled out of the plot are not drawn. Labels are thinned over all ticks first, so
@@ -189,7 +197,7 @@ struct ChartLayout {
       }
       return ChartAxisLayout(axis: axis, tickPositions: positions.indices.filter { inPlot[$0] }.map { positions[$0] }, labels: labels, title: title)
     }
-    return ChartLayout(bounds: bounds, plotRect: plot, axes: axes, rtl: scene.rtl, window: window)
+    return ChartLayout(bounds: bounds, plotRect: plot, axes: axes, rtl: measure.rtl, window: window, fontScale: measure.fontScale)
   }
 
   /// Indices of labels to draw: every k-th label for the smallest k at which none overlap, so the
@@ -216,6 +224,24 @@ struct ChartLayout {
     }
     return candidates.isEmpty ? [] : [candidates[0]]
   }
+}
+
+/// A scene's measured labels and plot rectangle in a view of a given size.
+struct ChartMeasure {
+  struct Axis {
+    let axis: ChartAxis
+    let ticks: [Double]
+    let texts: [NSAttributedString]
+    let sizes: [CGSize]
+    let title: NSAttributedString?
+  }
+
+  let bounds: CGRect
+  let content: CGRect
+  let plotRect: CGRect
+  let rtl: Bool
+  let fontScale: CGFloat
+  let axes: [Axis]
 }
 
 /// The visible part of the plot along one axis, as normalized full-domain coordinates.

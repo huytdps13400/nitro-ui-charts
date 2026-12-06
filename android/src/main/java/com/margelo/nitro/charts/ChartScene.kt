@@ -337,6 +337,8 @@ internal class ChartScene(
   val values: List<String>,
   val viewport: ChartViewport?,
   val rtl: Boolean,
+  /** Whether text follows the system font size. */
+  val fontScaling: Boolean = true,
 ) {
   companion object {
     val empty = ChartScene(DoubleArray(4), null, emptyList(), emptyList(), ChartInteraction.parse(null), 0.0, "linear", 0.9, null, null, emptyList(), null, false)
@@ -362,6 +364,7 @@ internal class ChartScene(
         (0 until (values?.length() ?: 0)).map { values!!.optString(it) },
         json.optJSONObject("viewport")?.let { ChartViewport.parse(it) },
         json.optBoolean("rtl", false),
+        json.optBoolean("fontScaling", true),
       )
     }
   }

@@ -43,6 +43,8 @@ export interface PieChartProps<T> extends Omit<SharedViewProps, 'children'> {
   animation?: false | Partial<AnimationSpec>
   insets?: [number, number, number, number]
   accessibilityLabel?: string
+  /** Scale slice labels and the callout with the system text size, up to twice. Default true. */
+  allowFontScaling?: boolean
   /** A legend of the slices. Tapping an entry hides or shows its slice. */
   legend?: boolean | 'top' | 'bottom'
   ref?: Ref<ChartRef>
@@ -71,6 +73,7 @@ export function PieChart<T>(props: PieChartProps<T>) {
     onSelect,
     animation,
     insets = pieInsets,
+    allowFontScaling = true,
     accessibilityLabel,
     legend,
     layout,
@@ -109,6 +112,7 @@ export function PieChart<T>(props: PieChartProps<T>) {
       selection,
       animation,
       insets,
+      allowFontScaling,
       accessibilityLabel,
       hidden,
     ]),
@@ -128,6 +132,7 @@ export function PieChart<T>(props: PieChartProps<T>) {
         theme: resolveTheme(scheme, themeOverrides),
         color: resolveColor,
         insets,
+        fontScaling: allowFontScaling,
         interaction: { ...interaction, callout: interaction.callout === false ? false : 'point' },
         animation: animationSpec(animation),
         enter: enter && animation !== false,

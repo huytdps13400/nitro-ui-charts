@@ -15,6 +15,7 @@ setScene(scene: string, geometry: number[]): void
 - **Sizes** (widths, radii, fonts, insets, gaps) are in points on iOS and dp on Android.
 - **Colors** are `0xRRGGBBAA` numbers, as NitroUI's `processColor` returns them.
 - **Coordinates** are normalized. In `plot` space, x goes from 0 (left) to 1 (right) and y from 0 (bottom) to 1 (top), across the plot rectangle. In `square` space, the same 0..1 box is the largest square centered in the plot, so pies stay round.
+- With `fontScaling` (default true), every text size is multiplied by the system text size (iOS Dynamic Type for the body style, Android `fontScale`), clamped to 0.5–2.
 - With `rtl: true`, x is mirrored: `viewX = plot.maxX − x · plot.width`.
 - `NaN` in geometry means *missing*: skip the point, bar or segment. Path numbers (below) must be finite; a command code that is not 0–3 ends the path.
 - Any number may arrive as anything JSON can carry (`JSON.stringify` turns `NaN` into `null`); renderers must not crash on non-finite or out-of-range numbers, negative ranges or ranges past the end of `geometry`.
@@ -102,5 +103,5 @@ Native owns the window during gestures and reports it with `onViewportChange(sta
 
 ## Parsing
 
-The iOS model is `Decodable` and strict: a scene with a missing required field (see `src/core/scene.ts`) or a `null` where a number is required is rejected, and `setScene` throws to JavaScript. Android parses leniently and fills defaults. JavaScript builders always send complete scenes; a hand-written scene should be checked on iOS.
+Both renderers parse leniently and fill the same defaults: a missing field, a `null` (what `JSON.stringify` makes of `NaN`) or a value of the wrong type takes its default instead of rejecting the scene. Only text that is not a JSON object is rejected (`setScene` throws to JavaScript). The defaults are listed in `ios/ChartScene.swift` and `android/…/ChartScene.kt`.
 

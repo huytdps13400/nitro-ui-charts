@@ -91,6 +91,11 @@ export interface CartesianChartProps<T> extends Omit<SharedViewProps, 'children'
   locale?: string
   /** Lay the chart out right to left: the category axis starts on the right. */
   rtl?: boolean
+  /**
+   * Scale axis labels, value labels and the callout with the system text size (iOS Dynamic Type,
+   * Android font size), up to twice their size. Default true.
+   */
+  allowFontScaling?: boolean
   accessibilityLabel?: string
   ref?: Ref<ChartRef>
   /** Marks: `Line`, `Area`, `Bar`, `Scatter`, `Candlestick`, `ReferenceLine`, `ReferenceArea`. */
@@ -172,6 +177,7 @@ export function CartesianChart<T>(props: CartesianChartProps<T>) {
     formatX,
     locale,
     rtl,
+    allowFontScaling = true,
     accessibilityLabel,
     children,
     layout,
@@ -234,6 +240,7 @@ export function CartesianChart<T>(props: CartesianChartProps<T>) {
       formatX,
       locale,
       rtl,
+      allowFontScaling,
       accessibilityLabel,
       hidden,
       zoom,
@@ -268,6 +275,7 @@ export function CartesianChart<T>(props: CartesianChartProps<T>) {
         enter: enter && animation !== false,
         locale,
         rtl,
+        fontScaling: allowFontScaling,
         formatX,
         accessibilityLabel,
         viewport: zoomSpec === undefined ? undefined : { ...viewport, zoom: zoomSpec },
