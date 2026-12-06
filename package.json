@@ -50,7 +50,8 @@
     "test": "bun test test/",
     "example:prepare": "bun run --cwd example nitro-ui prepare",
     "example:ios": "bun run --cwd example ios",
-    "example:android": "bun run --cwd example android"
+    "example:android": "bun run --cwd example android",
+    "prepublishOnly": "bun run specs && tsc --noEmit && bun test test/"
   },
   "peerDependencies": {
     "nitro-core": ">=1.0.0-alpha.nightly.137.gd4793c40b8b8 <2.0.0",
