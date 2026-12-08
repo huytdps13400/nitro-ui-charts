@@ -15,9 +15,9 @@
         "typescript": "7.0.2",
       },
       "peerDependencies": {
-        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-        "nitro-ui-renderer": ">=0.4.0",
-        "react": "19.3.0",
+        "nitro-core": ">=1.0.0-alpha.nightly.137.gd4793c40b8b8 <2.0.0",
+        "nitro-ui-renderer": ">=0.4.0 <1.0.0",
+        "react": ">=19.0.0",
       },
     },
     "example": {

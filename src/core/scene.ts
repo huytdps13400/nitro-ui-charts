@@ -238,8 +238,11 @@ export interface AccessibilitySpec {
   xAxis: { title: string; kind: 'number' | 'category'; min: number; max: number; categories?: string[] }
   yAxis: { title: string; min: number; max: number }
   series: AccessibilitySeries[]
-  /** Spoken value of each datum, by index, for VoiceOver/TalkBack exploration. */
-  values?: string[]
+  /**
+   * Number of slots VoiceOver/TalkBack can step through. The spoken value of the selected slot
+   * comes from `setAccessibilityValue`, so scenes do not format a string per datum.
+   */
+  valueCount?: number
 }
 
 export interface ViewportSpec {

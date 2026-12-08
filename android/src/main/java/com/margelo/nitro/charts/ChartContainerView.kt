@@ -76,6 +76,8 @@ internal class ChartContainerView(context: Context) : FrameLayout(context), Gest
   private var lastPlot: Triple<Float, Float, RectF>? = null
   private var plotReportPending = false
   private var slot = -1
+  /** What TalkBack says for the selected slot, from JavaScript. */
+  private var spokenValue: String? = null
   private var range: Pair<Int, Int>? = null
   private var animating = false
 
@@ -178,7 +180,6 @@ internal class ChartContainerView(context: Context) : FrameLayout(context), Gest
     updateLayout()
     val count = slotCount
     if (slot >= count || next.interaction.mode == "none") setSlot(-1)
-    else if (slot >= 0 && Build.VERSION.SDK_INT >= 30) stateDescription = scene.values.getOrNull(slot)
     range?.let { if (max(it.first, it.second) >= count || !next.interaction.range) setRange(null) }
     contentDescription = listOfNotNull(next.label, next.summary).joinToString(". ")
     overlay.invalidate()
@@ -192,6 +193,16 @@ internal class ChartContainerView(context: Context) : FrameLayout(context), Gest
   }
 
   fun select(index: Int) = setSlot(if (index in 0 until slotCount) index else -1)
+
+  /**
+   * The spoken value of the selected slot. JavaScript sets it from `onSelectionChange`, and again
+   * when a new scene changes the selected datum; TalkBack reads a focused view's new state
+   * description on its own.
+   */
+  fun setAccessibilityValue(value: String?) {
+    spokenValue = value
+    if (slot >= 0 && Build.VERSION.SDK_INT >= 30) stateDescription = value
+  }
 
   /** Number of selectable slots in the current scene. */
   private val slotCount get() = scene.interaction.positions?.length ?: ((scene.interaction.sectorAngles?.length ?: 0) / 2)
@@ -605,12 +616,16 @@ internal class ChartContainerView(context: Context) : FrameLayout(context), Gest
     if (next == slot) return
     slot = next
     overlay.slot = next
-    if (next < 0) overlay.callout = null
+    if (next < 0) {
+      overlay.callout = null
+      spokenValue = null
+    }
     overlay.invalidate()
     if (next >= 0 && scene.interaction.haptics) haptic()
     val anchor = if (next >= 0) overlay.anchor(next) else PointF()
+    // JavaScript answers with `setAccessibilityValue` before this returns.
     onSelectionChange?.invoke(next, PointF(anchor.x / density, anchor.y / density))
-    val value = scene.values.getOrNull(next)
+    val value = if (next >= 0) spokenValue else null
     // TalkBack reads a focused view's new state description on its own.
     if (Build.VERSION.SDK_INT >= 30) {
       stateDescription = value
@@ -685,11 +700,11 @@ internal class ChartContainerView(context: Context) : FrameLayout(context), Gest
   // MARK: Accessibility: TalkBack steps through values like a slider (volume keys / swipes).
 
   override fun getAccessibilityClassName(): CharSequence =
-    if (scene.values.isNotEmpty()) "android.widget.SeekBar" else "android.view.View"
+    if (scene.valueCount > 0) "android.widget.SeekBar" else "android.view.View"
 
   override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
     super.onInitializeAccessibilityNodeInfo(info)
-    val count = scene.values.size
+    val count = scene.valueCount
     if (count == 0) return
     info.isScrollable = true
     val type = AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT
@@ -704,7 +719,7 @@ internal class ChartContainerView(context: Context) : FrameLayout(context), Gest
   }
 
   override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean {
-    val count = scene.values.size
+    val count = scene.valueCount
     if (count > 0) {
       when (action) {
         AccessibilityNodeInfo.ACTION_SCROLL_FORWARD -> {

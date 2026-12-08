@@ -139,6 +139,8 @@ export interface BuiltCartesian<T> {
   describe(slot: number): { index: number; datum: T; x: XValue; xLabel: string; values: SelectionValue[]; content: CalloutContent }
   /** Slot of a datum index, or -1. */
   slotOf(index: number): number
+  /** What VoiceOver/TalkBack says for a slot, formatted on demand. */
+  spokenValue(slot: number): string
   /** Callout content and details of a two-finger range between two slots. */
   describeRange(a: number, b: number): { start: RangeEnd<T>; end: RangeEnd<T>; values: RangeValue[]; content: CalloutContent }
   /** Every series mark, hidden ones included, for a legend. */
@@ -1516,14 +1518,16 @@ export function buildCartesian<T>(input: CartesianInput<T>): BuiltCartesian<T> {
     },
     yAxis: { title: a11ySeries[0]?.name ?? 'Value', min: yState.scale.domain[0], max: yState.scale.domain[1] },
     series: a11ySeries.map((s) => ({ name: s.name, x: geometry.push(a11yX), y: geometry.push(slots.map((i) => s.value(i))) })),
-    values:
-      slots.length <= 500
-        ? slots.map((i, slot) => {
-            const only = slotSeries === undefined ? undefined : series[slotSeries[slot] ?? 0]
-            const parts = a11ySeries.filter((s) => only === undefined || s === only).map((s) => `${s.name} ${s.format(s.value(i))}`)
-            return `${formatXDefault(rawX[i])}: ${parts.join(', ')}`
-          })
-        : undefined,
+    valueCount: slots.length,
+  }
+  // Spoken values are formatted on demand: formatting every slot on every scene costs more than
+  // building the scene for a chart that updates each frame.
+  const spokenValue = (slot: number) => {
+    const i = slots[slot]
+    if (i === undefined) return ''
+    const only = slotSeries === undefined ? undefined : series[slotSeries[slot] ?? 0]
+    const parts = a11ySeries.filter((s) => only === undefined || s === only).map((s) => `${s.name} ${s.format(s.value(i))}`)
+    return `${formatXDefault(rawX[i])}: ${parts.join(', ')}`
   }
 
   // Smallest window: `minPoints` data points.
@@ -1571,6 +1575,7 @@ export function buildCartesian<T>(input: CartesianInput<T>): BuiltCartesian<T> {
     geometry: geometry.values,
     slots,
     slotOf: (index) => slotIndex.get(index) ?? -1,
+    spokenValue,
     legend,
     memory,
     describeRange(a, b) {

@@ -334,14 +334,15 @@ internal class ChartScene(
   val damping: Double,
   val label: String?,
   val summary: String?,
-  val values: List<String>,
+  /** Slots TalkBack steps through; the spoken value comes from `setAccessibilityValue`. */
+  val valueCount: Int,
   val viewport: ChartViewport?,
   val rtl: Boolean,
   /** Whether text follows the system font size. */
   val fontScaling: Boolean = true,
 ) {
   companion object {
-    val empty = ChartScene(DoubleArray(4), null, emptyList(), emptyList(), ChartInteraction.parse(null), 0.0, "linear", 0.9, null, null, emptyList(), null, false)
+    val empty = ChartScene(DoubleArray(4), null, emptyList(), emptyList(), ChartInteraction.parse(null), 0.0, "linear", 0.9, null, null, 0, null, false)
 
     fun parse(text: String): ChartScene {
       val json = JSONObject(text)
@@ -349,7 +350,6 @@ internal class ChartScene(
       val layers = json.optJSONArray("layers")
       val animation = json.optJSONObject("animation")
       val a11y = json.optJSONObject("accessibility")
-      val values = a11y?.optJSONArray("values")
       return ChartScene(
         json.optJSONArray("insets")?.doubles() ?: DoubleArray(4),
         json.color("plotBackground"),
@@ -361,7 +361,7 @@ internal class ChartScene(
         animation?.optDouble("damping", 0.9) ?: 0.9,
         a11y?.stringOrNull("label"),
         a11y?.stringOrNull("summary"),
-        (0 until (values?.length() ?: 0)).map { values!!.optString(it) },
+        a11y?.optDouble("valueCount", 0.0)?.takeIf { it.isFinite() && it > 0 }?.toInt() ?: 0,
         json.optJSONObject("viewport")?.let { ChartViewport.parse(it) },
         json.optBoolean("rtl", false),
         json.optBoolean("fontScaling", true),

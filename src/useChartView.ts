@@ -18,6 +18,8 @@ export interface BuiltScene {
   /** Datum index of each selection slot. */
   slots: readonly number[]
   slotOf(index: number): number
+  /** What VoiceOver/TalkBack says for a slot. Called only for the selected slot. */
+  spokenValue(slot: number): string
   /** What the scene draws, so the next scene can morph when items appear or disappear. */
   memory?: MorphMemory
 }
@@ -127,6 +129,8 @@ export function useChartView<B extends BuiltScene>(options: ChartViewOptions<B>)
 
   const deliver = (view: NativeChartView, slot: number, x = 0, y = 0) => {
     const { built: current, options: o } = latest.current
+    // Before the callbacks: native reads it once `onSelectionChange` returns.
+    view.setAccessibilityValue(slot < 0 ? '' : current.spokenValue(slot))
     if (slot < 0) {
       if (o.calloutEnabled) view.setCallout('')
       o.onClear()

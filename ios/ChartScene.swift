@@ -301,7 +301,8 @@ struct ChartAccessibility: Decodable {
   let xAxis: ChartAccessibilityXAxis
   let yAxis: ChartAccessibilityYAxis
   let series: [ChartAccessibilitySeries]
-  let values: [String]?
+  /// Slots VoiceOver steps through; the spoken value comes from `setAccessibilityValue`.
+  let valueCount: Int
 }
 
 struct ChartSceneModel: Decodable {
@@ -652,7 +653,7 @@ extension ChartAccessibilityYAxis {
 
 extension ChartAccessibility {
   private enum CodingKeys: String, CodingKey {
-    case label, summary, xAxis, yAxis, series, values
+    case label, summary, xAxis, yAxis, series, valueCount
   }
 
   init(from decoder: Decoder) throws {
@@ -662,7 +663,7 @@ extension ChartAccessibility {
     xAxis = c.value(.xAxis) ?? ChartAccessibilityXAxis(title: "", kind: "number", min: 0, max: 0, categories: nil)
     yAxis = c.value(.yAxis) ?? ChartAccessibilityYAxis(title: "", min: 0, max: 0)
     series = c.list(.series)
-    values = c.value(.values)
+    valueCount = max(0, chartInt((c.value(.valueCount) as Double?) ?? 0, fallback: 0))
   }
 }
 

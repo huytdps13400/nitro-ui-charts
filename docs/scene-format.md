@@ -99,7 +99,7 @@ Native owns the window during gestures and reports it with `onViewportChange(sta
 
 ## Accessibility
 
-`accessibility.label` and `summary` form the chart's description. `values[i]` is the spoken value of slot *i* (left out above 500 slots): iOS reads it as the adjustable value while swiping up and down; Android sets it as the state description and announces it on change. `series`, `xAxis` and `yAxis` describe the data for iOS Audio Graphs (`AXChartDescriptor`); Android ignores them.
+`accessibility.label` and `summary` form the chart's description. `valueCount` is the number of slots VoiceOver and TalkBack step through. The scene carries no spoken text per slot: when the selection changes, JavaScript formats the selected slot and passes it to `setAccessibilityValue` from `onSelectionChange` (and again when a new scene changes the selected datum). iOS reads it as the adjustable value while swiping up and down; Android sets it as the state description and announces it on change. `series`, `xAxis` and `yAxis` describe the data for iOS Audio Graphs (`AXChartDescriptor`); Android ignores them.
 
 ## Parsing
 

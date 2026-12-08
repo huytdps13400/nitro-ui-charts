@@ -48,6 +48,8 @@ export interface BuiltPie<T> {
   geometry: number[]
   slots: number[]
   slotOf(index: number): number
+  /** What VoiceOver/TalkBack says for a slot, formatted on demand. */
+  spokenValue(slot: number): string
   /** Every slice, hidden ones included, for a legend. */
   legend: { key: number; name: string; color: number; hidden: boolean }[]
   describe(slot: number): { index: number; datum: T; label: string; value: number; fraction: number; content: CalloutContent }
@@ -178,7 +180,7 @@ export function buildPie<T>(input: PieInput<T>): BuiltPie<T> {
           y: geometry.push(slots.map((i) => values[i] as number)),
         },
       ],
-      values: slots.map((i) => `${labels[i]}: ${format(values[i] as number)}, ${Math.round(((values[i] as number) / (total || 1)) * 100)}%`),
+      valueCount: slots.length,
     },
     rtl: false,
     fontScaling: input.fontScaling !== false,
@@ -193,6 +195,10 @@ export function buildPie<T>(input: PieInput<T>): BuiltPie<T> {
     legend,
     slots,
     slotOf: (index) => slotIndex.get(index) ?? -1,
+    spokenValue(slot) {
+      const i = slots[slot]
+      return i === undefined ? '' : `${labels[i]}: ${format(values[i] as number)}, ${Math.round(((values[i] as number) / (total || 1)) * 100)}%`
+    },
     describe(slot) {
       const index = slots[slot] ?? 0
       const value = values[index] as number

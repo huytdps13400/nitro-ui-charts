@@ -27,6 +27,8 @@ final class ChartCanvasView: UIView, UIGestureRecognizerDelegate, AXChart {
   private let overlay = ChartOverlayView(frame: .zero)
   private var reportedPlot: CGRect?
   private var slot = -1
+  /// What VoiceOver says for the selected slot, from JavaScript.
+  private var spokenValue: String?
   private let haptics = UISelectionFeedbackGenerator()
   private lazy var pan = UIPanGestureRecognizer(target: self, action: #selector(handleTouch(_:)))
   private lazy var press = UILongPressGestureRecognizer(target: self, action: #selector(handleTouch(_:)))
@@ -492,20 +494,25 @@ final class ChartCanvasView: UIView, UIGestureRecognizerDelegate, AXChart {
     guard next != slot else { return }
     slot = next
     overlay.slot = next
-    if next < 0 { overlay.callout = nil }
+    if next < 0 {
+      overlay.callout = nil
+      spokenValue = nil
+    }
     overlay.setNeedsDisplay()
     if next >= 0, scene.interaction.haptics { haptics.selectionChanged() }
     if notify { onSelectionChange?(next, next >= 0 ? overlay.anchor(of: next) : .zero) }
     updateAccessibilityValue()
   }
 
-  /// The spoken value of the selected slot, also after a scene changes the values.
+  /// The spoken value of the selected slot. JavaScript sets it from `onSelectionChange`, and again
+  /// when a new scene changes the selected datum.
+  func setAccessibilityValue(_ value: String?) {
+    spokenValue = value
+    updateAccessibilityValue()
+  }
+
   private func updateAccessibilityValue() {
-    if slot >= 0, let values = scene.accessibility?.values, slot < values.count {
-      accessibilityValue = values[slot]
-    } else {
-      accessibilityValue = nil
-    }
+    accessibilityValue = slot >= 0 ? spokenValue : nil
   }
 
   /// The slot under a touch, or -1.
@@ -586,18 +593,18 @@ final class ChartCanvasView: UIView, UIGestureRecognizerDelegate, AXChart {
     }
     accessibilityLabel = a11y.label
     accessibilityHint = a11y.summary
-    accessibilityTraits = (a11y.values?.isEmpty == false) ? [.adjustable, .image] : [.image]
+    accessibilityTraits = a11y.valueCount > 0 ? [.adjustable, .image] : [.image]
     chartDescriptor = nil
   }
 
   override func accessibilityIncrement() {
-    let count = scene.accessibility?.values?.count ?? 0
+    let count = scene.accessibility?.valueCount ?? 0
     guard count > 0 else { return }
     setSlot(min(count - 1, slot + 1), notify: true)
   }
 
   override func accessibilityDecrement() {
-    let count = scene.accessibility?.values?.count ?? 0
+    let count = scene.accessibility?.valueCount ?? 0
     guard count > 0 else { return }
     setSlot(max(0, slot < 0 ? 0 : slot - 1), notify: true)
   }

@@ -72,4 +72,11 @@ export declare class NativeChartView extends View {
    * same frame as the selection.
    */
   setCallout(content: string): void
+
+  /**
+   * Sets what VoiceOver/TalkBack says for the selected slot, or an empty string when nothing is
+   * selected. JavaScript calls it from `onSelectionChange`, synchronously, and again when a new
+   * scene changes the selected datum's value, so scenes never carry a string per datum.
+   */
+  setAccessibilityValue(value: string): void
 }

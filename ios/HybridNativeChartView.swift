@@ -73,6 +73,10 @@ final class HybridNativeChartView: HybridNativeChartViewSpec {
     view.setCallout(try? decoder.decode(ChartCalloutContent.self, from: Data(content.utf8)))
   }
 
+  func setAccessibilityValue(value: String) throws {
+    view.setAccessibilityValue(value.isEmpty ? nil : value)
+  }
+
   private func emit<Arguments>(_ callback: (any Callback<Arguments, Void>)?, _ arguments: Arguments) {
     guard let callback else { return }
     do {

@@ -165,3 +165,17 @@ describe('review fixes', () => {
     expect(minY).toBeLessThan(0.05)
   })
 })
+
+describe('spoken values', () => {
+  test('scenes carry a slot count, the selected slot is formatted on demand', () => {
+    const data = Array.from({ length: 800 }, (_, i) => ({ x: i, y: i * 2 }))
+    const b = buildCartesian(input(data, [{ type: 'line', props: { y: 'y', name: 'Speed', format: (v: number) => `${v} km/h` } }]))
+    const a11y = b.scene.accessibility!
+    expect(a11y.valueCount).toBe(b.slots.length)
+    expect('values' in a11y).toBe(false)
+    const slot = 5
+    const i = b.slots[slot]!
+    expect(b.spokenValue(slot)).toBe(`${i}: Speed ${i * 2} km/h`)
+    expect(b.spokenValue(-1)).toBe('')
+  })
+})

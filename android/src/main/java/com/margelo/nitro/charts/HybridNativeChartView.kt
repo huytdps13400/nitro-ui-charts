@@ -88,6 +88,10 @@ private constructor(
     chartView.setCallout(ChartCallout.parse(content))
   }
 
+  override fun setAccessibilityValue(value: String) {
+    chartView.setAccessibilityValue(value.ifEmpty { null })
+  }
+
   companion object : HybridNativeChartViewSpec.Companion {
     override fun constructor(): HybridNativeChartView {
       val view = ChartContainerView(AndroidHost.context)
