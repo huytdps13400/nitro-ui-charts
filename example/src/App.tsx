@@ -13,6 +13,7 @@ import {
   Sparkline,
   type ChartSelection,
 } from 'nitro-ui-charts'
+import { FpsBadge } from './FpsBadge'
 
 // ---- Deterministic sample data -----------------------------------------------------------------
 
@@ -205,8 +206,14 @@ export function App() {
   const scheme = useColorScheme()
   return (
     <ScrollView layout={{ flex: 1 }} style={{ background: scheme === 'dark' ? '#000000' : '#F2F2F7' }}>
-      <ScrollViewContent layout={{ padding: 16, paddingTop: 64, paddingBottom: 48, gap: 16 }}>
-        <Text fontSize={34} fontWeight="bold">Charts</Text>
+      <ScrollViewContent layout={{ padding: 14, paddingTop: 4, paddingBottom: 48, gap: 12 }}>
+        <View layout={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <View layout={{ gap: 2 }}>
+            <RendererText fontSize={12} fontWeight="semibold" color="#60A5FA" iosRenderer="label">NITRO-UI-CHARTS</RendererText>
+            <Text fontSize={24} fontWeight="bold">Interactions</Text>
+          </View>
+          <FpsBadge caption="scrub · morph · zoom" />
+        </View>
         <StockCard />
         <RevenueCard />
         <Card title="Zoom and scroll" subtitle="Pinch to zoom · drag to scroll · double tap to reset">
