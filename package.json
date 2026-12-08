@@ -1,6 +1,6 @@
 {
   "name": "nitro-ui-charts",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Native charts for NitroUI: line, area, bar, scatter, bubble, candlestick, pie, donut and sparkline charts drawn with Core Graphics on iOS and Canvas on Android, with scrubbing, zoom, haptics, animations and accessibility.",
   "keywords": [
     "nitro-ui",
