@@ -11,6 +11,8 @@ Native charts for [NitroUI](https://github.com/margelo/nitro). Line, area, bar, 
 - **Accessibility.** Every chart has a spoken summary ("Revenue rises from $50.2K to $96.4K, between …") and can be stepped through value by value (VoiceOver adjustable, TalkBack slider). iOS also exposes an Audio Graph through `AXChartDescriptor`.
 - **Light and dark themes**, right-to-left layout (`rtl`) and localized dates (`locale`).
 
+[Why the charts work this way](https://huytran.cv/open-source/nitro-ui-charts/) covers the drawing, the accessibility support and the limits.
+
 ## Install
 
 ```sh
@@ -190,3 +192,5 @@ bun run example:ios       # or example:android
 ## License
 
 MIT
+
+Made by [Huy Tran](https://huytran.cv), a React Native developer.
